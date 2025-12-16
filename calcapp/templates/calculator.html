@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FM Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: linear-gradient(135deg, #dbdbdb 0%, #69d7cb 100%);
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .scene {
+      width: 400px;
+      height: 550px;
+      perspective: 1200px;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.4, 0.0, 0.2, 1);
+    }
+
+    .card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 109%;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      padding: 24px;
+      background: #bde4ea;
+      backdrop-filter: blur(20px);
+    }
+
+    .card-front {
+      z-index: 2;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .header h2 {
+      color: #2d3748;
+      font-size: 24px;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: -0.5px;
+    }
+
+    .header .subtitle {
+      color: #718096;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .display {
+      background: #f7fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px 20px;
+      font-size: 32px;
+      font-weight: 500;
+      text-align: right;
+      color: #2d3748;
+      margin-bottom: 24px;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      font-family: 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .buttons button {
+      padding: 20px;
+      font-size: 18px;
+      font-weight: 500;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: #ffffff;
+      color: #4a5568;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .buttons button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .buttons button:active {
+      transform: translateY(0);
+      background: #e2e8f0;
+    }
+
+    .buttons button:not(.operator):not(.equal):not(.clear):active {
+      background: #bee3f8;
+      color: #2b6cb0;
+    }
+
+    .operator {
+      background: #4299e1;
+      color: white;
+      border-color: #3182ce;
+    }
+
+    .operator:hover {
+      background: #3182ce;
+    }
+
+    .operator:active {
+      background: #2c5aa0;
+    }
+    .equal {
+      background: #48bb78;
+      color: white;
+      border-color: #38a169;
+      grid-column: span 2;
+    }
+
+    .equal:hover {
+      background: #38a169;
+    }
+
+    .equal:active {
+      background: #2f855a;
+    }
+
+    .clear {
+      background: #f56565;
+      color: white;
+      border-color: #e53e3e;
+    }
+
+    .clear:hover {
+      background: #e53e3e;
+    }
+
+    .clear:active {
+      background: #c53030;
+    }
+
+    .flip-btn {
+      margin-top: 24px;
+      padding: 12px 24px;
+      border: none;
+      background: #4a5568;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .flip-btn:hover {
+      background: #2d3748;
+      transform: translateY(-1px);
+    }
+
+    .form-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-group label {
+      color: #4a5568;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    form input,
+    form select {
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #2d3748;
+      transition: border-color 0.2s ease;
+    }
+
+    form input:focus,
+    form select:focus {
+      outline: none;
+      border-color: #4299e1;
+      box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+    }
+
+    .calc-button {
+      background: #4299e1;
+      color: white;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .calc-button:hover {
+      background: #3182ce;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(66, 153, 225, 0.3);
+    }
+
+    .result-box {
+      background: #f0fff4;
+      border: 2px solid #9ae6b4;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 18px;
+      color: #22543d;
+      margin-top: 20px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="card" id="card">
+
+      <div class="card-face card-front">
+        <div class="header">
+          <h2>Simple Calculations</h2>
+          <p style="color: #718096; font-size: 14px;">Welcome, {{ user.username }}! <a href="/logout/" style="color: #4299e1; text-decoration: none;">Logout</a></p>
+        </div>
+        
+        <form method="POST" class="form-container">
+          {% csrf_token %}
+          
+          <div class="input-group">
+            <label for="num1">First Number</label>
+            <input type="number" step="any" name="num1" id="num1" placeholder="Enter number" required>
+          </div>
+          
+          <div class="input-group">
+            <label for="num2">Second Number</label>
+            <input type="number" step="any" name="num2" id="num2" placeholder="Enter number" required>
+          </div>
+
+          <div class="input-group">
+            <label for="operation">Operation</label>
+            <select name="operation" id="operation" required>
+              <option value="" disabled selected>Choose operation</option>
+              <option value="add">Addition (+)</option>
+              <option value="subtract">Subtraction (−)</option>
+              <option value="multiply">Multiplication (×)</option>
+              <option value="divide">Division (÷)</option>
+            </select>
+          </div>
+
+          <button type="submit" class="calc-button">Calculate</button>
+        </form>
+
+        {% if result %}
+        <div class="result-box">
+          <strong>Result:</strong> {{ result|floatformat:0 }}
+        </div>
+        {% endif %}
+
+        {% if history %}
+        <div style="margin-top: 8px; padding: 6px; background: #f7fafc; border-radius: 4px;">
+          <h4 style="color: #4a5568; font-size: 11px; margin: 0 0 4px 0; font-weight: 600;">Recent</h4>
+          {% for calc in history %}
+          <div style="color: #718096; font-size: 10px; margin-bottom: 1px; display: flex; justify-content: space-between;">
+            <span>{{ calc.num1|floatformat:0 }} 
+            {% if calc.operation == 'add' %}+{% elif calc.operation == 'subtract' %}−{% elif calc.operation == 'multiply' %}×{% elif calc.operation == 'divide' %}÷{% endif %}
+            {{ calc.num2|floatformat:0 }}</span>
+            <span style="color: #4a5568;">{{ calc.result|floatformat:0 }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <button class="flip-btn" onclick="flip()">Switch to Quick Calculator →</button>
+      </div>
+
+
+      <div class="card-face card-back">
+        <div class="header">
+          <h2>Quick Calculator</h2>
+          <div class="subtitle">Instant calculations</div>
+        </div>
+        
+        <div class="display" id="display">0</div>
+        <div class="buttons">
+          <button class="clear" onclick="clearDisplay()">AC</button>
+          <button onclick="deleteLast()">⌫</button>
+          <button onclick="append('%')">%</button>
+          <button class="operator" onclick="append('/')">÷</button>
+
+          <button onclick="append('7')">7</button>
+          <button onclick="append('8')">8</button>
+          <button onclick="append('9')">9</button>
+          <button class="operator" onclick="append('*')">×</button>
+
+          <button onclick="append('4')">4</button>
+          <button onclick="append('5')">5</button>
+          <button onclick="append('6')">6</button>
+          <button class="operator" onclick="append('-')">−</button>
+
+          <button onclick="append('1')">1</button>
+          <button onclick="append('2')">2</button>
+          <button onclick="append('3')">3</button>
+          <button class="operator" onclick="append('+')">+</button>
+
+          <button onclick="append('0')">0</button>
+          <button onclick="append('.')">.</button>
+          <button class="equal" onclick="calculate()">=</button>
+        </div>
+        <button class="flip-btn" onclick="flip()">← Switch to Simple Calculations</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const card = document.getElementById('card');
+
+    function flip() {
+      card.classList.toggle('is-flipped');
+    }
+
+    let display = document.getElementById("display");
+
+    function append(char) {
+      if (display.innerText === "0" && char !== ".") {
+        display.innerText = char === "×" ? "*" : char === "−" ? "-" : char === "÷" ? "/" : char;
+      } else {
+        display.innerText += char === "×" ? "*" : char === "−" ? "-" : char === "÷" ? "/" : char;
+      }
+    }
+
+    function clearDisplay() {
+      display.innerText = "0";
+    }
+
+    function deleteLast() {
+      if (display.innerText.length > 1) {
+        display.innerText = display.innerText.slice(0, -1);
+      } else {
+        display.innerText = "0";
+      }
+    }
+
+    function calculate() {
+      try {
+        const result = eval(display.innerText);
+        display.innerText = Number.isInteger(result) ? result : result.toFixed(8).replace(/\.?0+$/, "");
+      } catch {
+        display.innerText = "Error";
+      }
+    }
+  </script>
+</body>
+</html>
